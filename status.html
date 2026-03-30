@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KN3AUX Control Plane Status</title>
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #1a1a2e;
+            --bg-card: #16213e;
+            --text-primary: #eaeaea;
+            --text-secondary: #a0a0a0;
+            --accent-cyan: #00d9ff;
+            --accent-magenta: #ff00ff;
+            --accent-yellow: #ffff00;
+            --accent-green: #00ff00;
+            --accent-red: #ff0000;
+            --border-color: #333355;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Consolas', monospace;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .cyberpunk-header {
+            text-align: center;
+            margin-bottom: 40px;
+            border-bottom: 2px solid var(--accent-magenta);
+            padding-bottom: 20px;
+        }
+
+        .cyberpunk-header h1 {
+            font-size: 2.5em;
+            color: var(--accent-cyan);
+            text-shadow: 0 0 10px var(--accent-cyan);
+            margin-bottom: 10px;
+        }
+
+        .cyberpunk-header .subtitle {
+            color: var(--accent-magenta);
+            font-size: 1.2em;
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .status-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .status-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-magenta));
+        }
+
+        .status-card h3 {
+            color: var(--accent-cyan);
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-indicator.online {
+            background: var(--accent-green);
+            box-shadow: 0 0 10px var(--accent-green);
+        }
+
+        .status-indicator.offline {
+            background: var(--accent-red);
+            box-shadow: 0 0 10px var(--accent-red);
+        }
+
+        .status-indicator.warning {
+            background: var(--accent-yellow);
+            box-shadow: 0 0 10px var(--accent-yellow);
+        }
+
+        .status-indicator.checking {
+            background: var(--accent-cyan);
+            box-shadow: 0 0 10px var(--accent-cyan);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .status-text {
+            color: var(--text-secondary);
+            font-size: 0.95em;
+            margin-left: 10px;
+        }
+
+        .status-details {
+            margin-top: 15px;
+            padding: 10px;
+            background: var(--bg-secondary);
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+
+        .status-details .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .status-details .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .status-details .detail-label {
+            color: var(--text-secondary);
+        }
+
+        .status-details .detail-value {
+            color: var(--accent-cyan);
+            font-family: 'Consolas', monospace;
+        }
+
+        .summary-section {
+            max-width: 1400px;
+            margin: 40px auto;
+            padding: 20px;
+            background: var(--bg-card);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .summary-section h2 {
+            color: var(--accent-cyan);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .stat-box {
+            text-align: center;
+            padding: 20px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+        }
+
+        .stat-box .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-box .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.9em;
+        }
+
+        .stat-box.online .stat-value { color: var(--accent-green); }
+        .stat-box.offline .stat-value { color: var(--accent-red); }
+        .stat-box.warning .stat-value { color: var(--accent-yellow); }
+
+        .health-score {
+            text-align: center;
+            margin-top: 30px;
+            padding: 20px;
+        }
+
+        .health-score .score {
+            font-size: 4em;
+            font-weight: bold;
+        }
+
+        .health-score.good { color: var(--accent-green); }
+        .health-score.moderate { color: var(--accent-yellow); }
+        .health-score.poor { color: var(--accent-red); }
+
+        .log-console {
+            max-width: 1400px;
+            margin: 40px auto;
+            padding: 20px;
+            background: var(--bg-card);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .log-console h3 {
+            color: var(--accent-cyan);
+            margin-bottom: 15px;
+        }
+
+        .log-output {
+            background: #000;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: 'Consolas', monospace;
+            font-size: 0.85em;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .log-entry {
+            padding: 3px 0;
+            border-bottom: 1px solid #222;
+        }
+
+        .log-entry.info { color: var(--accent-cyan); }
+        .log-entry.success { color: var(--accent-green); }
+        .log-entry.warning { color: var(--accent-yellow); }
+        .log-entry.error { color: var(--accent-red); }
+
+        .refresh-btn {
+            display: block;
+            margin: 20px auto;
+            padding: 12px 30px;
+            background: transparent;
+            border: 2px solid var(--accent-cyan);
+            color: var(--accent-cyan);
+            font-size: 1em;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+
+        .refresh-btn:hover {
+            background: var(--accent-cyan);
+            color: var(--bg-primary);
+            box-shadow: 0 0 15px var(--accent-cyan);
+        }
+
+        .cyberpunk-footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-secondary);
+        }
+
+        /* Loading animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid var(--bg-secondary);
+            border-top-color: var(--accent-cyan);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <header class="cyberpunk-header">
+        <h1>🤖 KN3AUX-CODE</h1>
+        <div class="subtitle">Unified Control Plane Status Dashboard</div>
+        <div id="last-update" style="margin-top: 10px; color: var(--text-secondary); font-size: 0.9em;">
+            Last updated: --
+        </div>
+    </header>
+
+    <div class="status-grid">
+        <!-- PowerShell Status -->
+        <div class="status-card" id="card-powershell">
+            <h3>
+                <span class="status-indicator checking" id="indicator-powershell"></span>
+                PowerShell Environment
+            </h3>
+            <div class="status-text" id="text-powershell">Checking...</div>
+            <div class="status-details" id="details-powershell" style="display: none;"></div>
+        </div>
+
+        <!-- Ollama Status -->
+        <div class="status-card" id="card-ollama">
+            <h3>
+                <span class="status-indicator checking" id="indicator-ollama"></span>
+                Ollama (Local AI)
+            </h3>
+            <div class="status-text" id="text-ollama">Checking...</div>
+            <div class="status-details" id="details-ollama" style="display: none;"></div>
+        </div>
+
+        <!-- OpenRouter Status -->
+        <div class="status-card" id="card-openrouter">
+            <h3>
+                <span class="status-indicator checking" id="indicator-openrouter"></span>
+                OpenRouter (Cloud AI)
+            </h3>
+            <div class="status-text" id="text-openrouter">Checking...</div>
+            <div class="status-details" id="details-openrouter" style="display: none;"></div>
+        </div>
+
+        <!-- ADB/Android Status -->
+        <div class="status-card" id="card-android">
+            <h3>
+                <span class="status-indicator checking" id="indicator-android"></span>
+                Android Device (ADB)
+            </h3>
+            <div class="status-text" id="text-android">Checking...</div>
+            <div class="status-details" id="details-android" style="display: none;"></div>
+        </div>
+
+        <!-- Shizuku Status -->
+        <div class="status-card" id="card-shizuku">
+            <h3>
+                <span class="status-indicator checking" id="indicator-shizuku"></span>
+                Shizuku (Privilege Bridge)
+            </h3>
+            <div class="status-text" id="text-shizuku">Checking...</div>
+            <div class="status-details" id="details-shizuku" style="display: none;"></div>
+        </div>
+
+        <!-- Gateway Status -->
+        <div class="status-card" id="card-gateway">
+            <h3>
+                <span class="status-indicator checking" id="indicator-gateway"></span>
+                Gateway (OpenClaw)
+            </h3>
+            <div class="status-text" id="text-gateway">Checking...</div>
+            <div class="status-details" id="details-gateway" style="display: none;"></div>
+        </div>
+
+        <!-- Browser Extensions Status -->
+        <div class="status-card" id="card-extensions">
+            <h3>
+                <span class="status-indicator checking" id="indicator-extensions"></span>
+                Browser Extensions
+            </h3>
+            <div class="status-text" id="text-extensions">Checking...</div>
+            <div class="status-details" id="details-extensions" style="display: none;"></div>
+        </div>
+
+        <!-- Memory Status -->
+        <div class="status-card" id="card-memory">
+            <h3>
+                <span class="status-indicator checking" id="indicator-memory"></span>
+                Memory & State
+            </h3>
+            <div class="status-text" id="text-memory">Checking...</div>
+            <div class="status-details" id="details-memory" style="display: none;"></div>
+        </div>
+    </div>
+
+    <!-- Summary Section -->
+    <div class="summary-section">
+        <h2>📊 System Summary</h2>
+        <div class="summary-stats">
+            <div class="stat-box online" id="stat-online">
+                <div class="stat-value" id="count-online">0</div>
+                <div class="stat-label">Online</div>
+            </div>
+            <div class="stat-box offline" id="stat-offline">
+                <div class="stat-value" id="count-offline">0</div>
+                <div class="stat-label">Offline</div>
+            </div>
+            <div class="stat-box warning" id="stat-warning">
+                <div class="stat-value" id="count-warning">0</div>
+                <div class="stat-label">Warning</div>
+            </div>
+        </div>
+
+        <div class="health-score" id="health-score-container">
+            <div class="score" id="health-score">--%</div>
+            <div>System Health</div>
+        </div>
+    </div>
+
+    <!-- Log Console -->
+    <div class="log-console">
+        <h3>📋 Activity Log</h3>
+        <div class="log-output" id="log-output">
+            <div class="log-entry info">Dashboard initialized...</div>
+        </div>
+    </div>
+
+    <button class="refresh-btn" onclick="checkAllConnections()">🔄 Refresh Status</button>
+
+    <footer class="cyberpunk-footer">
+        <div>KN3AUX-CODE Control Plane v1.0.0</div>
+        <div style="margin-top: 5px;">🦞 Laissez les bons temps rouler!</div>
+    </footer>
+
+    <script src="status.js"></script>
+</body>
+</html>
